@@ -1,0 +1,190 @@
+\newif\ifarchival
+\ifdefined\CLAARCHIVAL\archivaltrue\fi
+\newif\iffiled
+\ifdefined\CLAFILED\filedtrue\fi
+
+\pdfvariable compresslevel=0
+\pdfvariable objcompresslevel=0
+
+\let\pdfximage\saveimageresource
+\let\pdfrefximage\useimageresource
+\let\pdflastximage\lastsavedimageresourceindex
+
+\directlua{render = dofile("render.lua")}
+
+\font\rm=file:lmroman10-regular.otf:+tlig at 10pt
+\font\rmhead=file:lmroman10-regular.otf:+tlig at 8pt
+\font\rmfoot=file:lmroman10-regular.otf:+tlig at 7.5pt
+\font\bftitle=file:lmroman10-bold.otf:+tlig at 15pt
+\font\bfsec=file:lmroman10-bold.otf:+tlig at 11pt
+\font\bf=file:lmroman10-bold.otf:+tlig at 10pt
+\font\bffoot=file:lmroman10-bold.otf:+tlig at 10pt
+\font\rmverb=file:lmroman10-regular.otf at 10pt
+\font\monohead=file:lmmono10-regular.otf at 8pt
+\font\monofoot=file:lmmono10-regular.otf at 7pt
+\rm
+\def\textbar{{\monofoot|}}
+\def\S{{\rm\char167}}
+\def\ldots{\char"2026}
+
+\pagewidth=210mm
+\pageheight=297mm
+\hsize=160mm
+\hoffset=-1in \advance\hoffset by 25mm
+\voffset=-1in \advance\voffset by 15mm
+\vsize=218mm
+\def\makeheadline{\line{\the\headline}\vskip 3mm}
+\topskip=10pt
+\parindent=0pt
+\parskip=4pt plus 1pt
+\tolerance=2000
+\emergencystretch=12pt
+\normalbaselineskip=13pt
+\normallineskip=1pt
+
+\def\docval#1{\directlua{tex.sprint(render.doc["#1"])}}
+\def\docfield#1#2{\directlua{render.field("#1", "\luaescapestring{#2}")}}
+
+\def\widget#1#2#3{%
+  \pdfextension annot width #1 height 10mm depth 1pt {%
+    /Subtype /Widget /FT /Tx /T (#2) /V () /F 4 /Ff 0 /Q 0 /H /I
+    /AP << /N #3\space 0 R >>
+    /BS << /W 0.5 >>
+    /MK << /BC [0.45 0.45 0.45] /BG [1 1 1] >>
+  }%
+  \edef\lastfieldno{\the\numexpr\pdffeedback lastannot\relax}%
+  \edef\act{\global\noexpand\fieldtoks={\the\fieldtoks\lastfieldno\space 0 R }}%
+  \act
+}
+\def\archivalbox#1#2#3{%
+  \vbox{\hrule height 0.4pt
+    \hbox to #1{\vrule width 0.4pt height 10mm depth 1pt\hfil\vrule width 0.4pt}%
+    \hrule height 0.4pt}}
+\def\filedbox#1#2#3{%
+  \vbox to 10mm{\hrule height 0.4pt
+    \hbox to #1{\vrule width 0.4pt
+      \vbox to 10mm{\hsize=#1\advance\hsize by -0.8mm
+        \directlua{tex.sprint(render.filedfont("#2"))}%
+        \hyphenpenalty=10000 \exhyphenpenalty=10000
+        \vfil
+        \directlua{tex.sprint(-2, render.doc["#2"] or "")}%
+        \vfil\vfil}%
+      \vrule width 0.4pt}%
+    \hrule height 0.4pt}}
+\iffiled
+  \let\formshape\filedbox
+\else
+  \ifarchival
+    \let\formshape\archivalbox
+  \else
+    \let\formshape\widget
+  \fi
+\fi
+\def\formfield#1#2#3{\hbox to #1{\formshape{#1}{#2}{#3}\hss}}
+\def\formpart#1{\directlua{render.forms("#1")}}
+
+\iffiled\input values\relax\fi
+
+\newmetapostinstance[]\bcinst
+\newbox\barcodebox
+
+\directlua{render.appearances()}
+
+\newbox\logobox
+\setbox\logobox=\hbox{\pdfximage height 14mm {LOGO.pdf}\pdfrefximage\pdflastximage}
+
+\def\versionhashA{VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV}
+\def\versionhashB{VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV}
+\def\reflabel#1{\hbox to 62mm{\hfil\rmhead #1}}
+\def\mrow#1{\hbox to 62mm{\hfil\monohead #1}}
+\def\refrow#1#2{\reflabel{#1}\mrow{#2}}
+\headline={%
+  \hbox to \hsize{%
+    \copy\logobox
+    \hskip 7mm
+    \vbox to \ht\logobox{\baselineskip=13pt
+      \vfill
+      \directlua{render.unit()}%
+      \vfill
+    }%
+    \hfil
+    \vbox{\baselineskip=10pt
+      \refrow{Reference No.:}{\docval{refno}}%
+      \smallskip
+      \refrow{Date:}{\docval{issued}}%
+      \smallskip
+      \reflabel{Version hash:}%
+      \mrow{\versionhashA}%
+      \mrow{\versionhashB}%
+    }%
+  }%
+}
+
+\footline={%
+  \hbox to \hsize{%
+    \vbox to 18mm{%
+      \vfill
+      \hbox{\directlua{render.footer()}}%
+      \vfill
+    }%
+    \hfil
+    \vbox to 18mm{%
+      \vfill
+      \hbox{\bffoot Page \folio}%
+      \vfill
+    }%
+  }%
+}
+
+\def\masthead{%
+  \vskip 6mm
+  \centerline{\rmhead REBIS-ORG}%
+  \vskip 2mm
+  \centerline{\bftitle\docval{title}}%
+  \vskip 2mm
+  \centerline{\bf\docval{subtitle}}%
+  \vskip 3mm
+  \hrule height 0.6pt
+  \vskip 5mm
+}
+
+\def\agreement#1{\directlua{render.begin("#1")}\masthead}
+
+\def\Sec#1#2{%
+  \vskip 4mm
+  \noindent{\bfsec #1.\quad #2}%
+  \par\nobreak\vskip 2mm
+}
+\def\P#1#2{%
+  \noindent{\bf #1}\quad #2\par
+}
+
+\def\blockhead#1{%
+  \noindent{\bfsec #1}%
+  \par\vskip 2mm
+}
+
+\newtoks\fieldtoks
+\fieldtoks={}
+\def\formspacing{\baselineskip=36pt}
+\def\formrow#1#2{{\formspacing
+  \noindent{\rm #1}\par\nobreak
+  \noindent\formfield{\hsize}{#2}{\apfullnum}\par}
+  \vskip 3mm
+}
+\def\formrowtwo#1#2#3#4{{\formspacing
+  \noindent{\rm #1}\hfil{\rm #3}\par\nobreak
+  \noindent\formfield{76mm}{#2}{\aphalfnum}\hfil\formfield{76mm}{#4}{\aphalfnum}\par}
+  \vskip 3mm
+}
+
+\def\emitacroform{%
+  \ifarchival\else\iffiled\else
+    \pdfextension catalog{%
+      /AcroForm << /Fields [\the\fieldtoks] /NeedAppearances true
+        /DA (0 g /Helv 10 Tf)
+        /DR << /Font << /Helv << /Type /Font /Subtype /Type1
+          /BaseFont /Helvetica >> >> >> >>
+    }%
+  \fi\fi
+}
