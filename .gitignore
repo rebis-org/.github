@@ -389,7 +389,7 @@ $RECYCLE.BIN/
 
 .env
 *.vh
-filed.tex
+values.tex
 *-filed.pdf
 *-filed.log
 *-filed.stdout
