@@ -76,6 +76,16 @@ local function pdf_text(path)
   return (capture("pdftotext " .. q(path) .. " -"):gsub("%s+", ""))
 end
 
+local function unmapped(s)
+  return (
+    s:gsub("’", "'"):gsub("–", "--"):gsub("—", "---"):gsub("“", "``"):gsub("”", "''")
+  )
+end
+
+local function squash(s)
+  return (s:gsub("%s+", ""))
+end
+
 local function vh_text(a, b)
   return "\\def\\versionhashA{" .. a .. "}\n\\def\\versionhashB{" .. b .. "}\n"
 end
@@ -346,10 +356,14 @@ local function filed(job, path)
     )
     normalize(out)
     assert(read(out):find("/AcroForm", 1, true) == nil, "live AcroForm remains in " .. out)
-    local text = pdf_text(out)
+    local text = unmapped(pdf_text(out))
     assert(text:find(string.rep("V", 8), 1, true) == nil, "unstamped placeholder in " .. out)
     assert(text:find(digest, 1, true), "footer digest missing from " .. out)
     assert(text:find("CHECK:" .. checkcode, 1, true), "footer check code missing from " .. out)
+    for _, k in ipairs(fields) do
+      local want = squash(v[k])
+      assert(want == "" or text:find(want, 1, true), out .. " lost the value of " .. k)
+    end
     if env().QPDF and env().QPDF ~= "" then
       sh(qpdf() .. " --check " .. out)
     end

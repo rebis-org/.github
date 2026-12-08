@@ -93,6 +93,10 @@ function M.forms(part)
   end
 end
 
+function M.filedfont(k)
+  return A.prose_field(k) and "\\rm" or "\\rmverb"
+end
+
 function M.unit()
   for _, k in ipairs({ "unit2", "unit3" }) do
     local u = docval(k)

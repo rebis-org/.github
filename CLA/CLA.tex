@@ -12,17 +12,20 @@
 
 \directlua{render = dofile("render.lua")}
 
-\font\rm=file:lmroman10-regular.otf at 10pt
-\font\rmhead=file:lmroman10-regular.otf at 8pt
-\font\rmfoot=file:lmroman10-regular.otf at 7.5pt
-\font\bftitle=file:lmroman10-bold.otf at 15pt
-\font\bfsec=file:lmroman10-bold.otf at 11pt
-\font\bf=file:lmroman10-bold.otf at 10pt
-\font\bffoot=file:lmroman10-bold.otf at 10pt
+\font\rm=file:lmroman10-regular.otf:+tlig at 10pt
+\font\rmhead=file:lmroman10-regular.otf:+tlig at 8pt
+\font\rmfoot=file:lmroman10-regular.otf:+tlig at 7.5pt
+\font\bftitle=file:lmroman10-bold.otf:+tlig at 15pt
+\font\bfsec=file:lmroman10-bold.otf:+tlig at 11pt
+\font\bf=file:lmroman10-bold.otf:+tlig at 10pt
+\font\bffoot=file:lmroman10-bold.otf:+tlig at 10pt
+\font\rmverb=file:lmroman10-regular.otf at 10pt
 \font\monohead=file:lmmono10-regular.otf at 8pt
 \font\monofoot=file:lmmono10-regular.otf at 7pt
+\rm
 \def\textbar{{\monofoot|}}
 \def\S{{\rm\char167}}
+\def\ldots{\char"2026}
 
 \pagewidth=210mm
 \pageheight=297mm
@@ -60,7 +63,9 @@
 \def\filedbox#1#2#3{%
   \vbox to 10mm{\hrule height 0.4pt
     \hbox to #1{\vrule width 0.4pt
-      \vbox to 10mm{\hsize=#1\advance\hsize by -0.8mm \rm
+      \vbox to 10mm{\hsize=#1\advance\hsize by -0.8mm
+        \directlua{tex.sprint(render.filedfont("#2"))}%
+        \hyphenpenalty=10000 \exhyphenpenalty=10000
         \vfil
         \directlua{tex.sprint(-2, render.doc["#2"] or "")}%
         \vfil\vfil}%

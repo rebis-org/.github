@@ -24,6 +24,12 @@ end
 
 M.units = { level2 = set(LEVEL2), level3 = set(LEVEL3) }
 
+M.prose = { name = true, title = true }
+
+function M.prose_field(k)
+  return M.prose[k:match("([^_]+)$")] == true
+end
+
 M.instruments = {
   CCLA = {
     title = "Corporate Contributor License Agreement",
